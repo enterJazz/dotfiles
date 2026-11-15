@@ -43,6 +43,27 @@
 
   networking.hostName = "frieda";
 
+  # NextDNS over DNS-over-TLS; the name after `#` is the TLS server name and
+  # identifies this device in the NextDNS profile.
+  services.resolved =
+  {
+    enable = true;
+    settings.Resolve =
+    {
+      DNS =
+      [
+        "45.90.28.0#frieda--f5a219.dns.nextdns.io"
+        "2a07:a8c0::#frieda--f5a219.dns.nextdns.io"
+        "45.90.30.0#frieda--f5a219.dns.nextdns.io"
+        "2a07:a8c1::#frieda--f5a219.dns.nextdns.io"
+      ];
+      DNSOverTLS = true;
+      # route all lookups to NextDNS, not to DNS servers handed out by DHCP
+      # (more specific routing domains, e.g. the VPN's, still win)
+      Domains = [ "~." ];
+    };
+  };
+
   # Set your time zone.
   time.timeZone = "Europe/Berlin";
 
