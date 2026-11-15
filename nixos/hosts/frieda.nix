@@ -63,6 +63,9 @@
       Domains = [ "~." ];
     };
   };
+  # NextDNS Root CA (https://nextdns.io/ca), so its block page loads over HTTPS
+  # sha256 99:68:AE:DF:68:37:63:A6:60:96:78:4B:8B:A7:F4:DC:EE:F8:67:99:4F:AE:15:4D:47:F6:89:DB:FB:66:17:D8
+  security.pki.certificateFiles = [ ../certs/nextdns-root-ca.pem ];
 
   # Set your time zone.
   time.timeZone = "Europe/Berlin";
