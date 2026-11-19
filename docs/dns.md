@@ -53,3 +53,6 @@ tunnel link only, the office DNS server, the office routing domains and
 ```sh
 resolvectl status wg-scontain     # office DNS server, office domains, -DNSOverTLS
 ```
+
+For general "connected, but no internet" debugging (wired or Wi-Fi), see
+`network.md`.
