@@ -185,6 +185,11 @@
         format = "binary";
         owner = config.users.users.robert.name;
       };
+      sevirt2 = {
+        sopsFile = ../secrets/keys/sevirt2;
+        format = "binary";
+        owner = config.users.users.robert.name;
+      };
     };
   };
 }
