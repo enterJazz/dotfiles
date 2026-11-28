@@ -77,16 +77,14 @@ dig @<that server> example.com          # does the network's own DNS work?
   but the network's DNS answers: the network blocks DoT.
 - Every name resolves to the same local address: captive portal.
 
-Workaround for both, temporary and per link:
+Workaround for both: switch DNS temporarily with `dns-mode` (see `dns.md`):
 
 ```sh
-sudo resolvectl dnsovertls $IF opportunistic
-sudo resolvectl domain $IF '~.'          # also use the network's DNS server
-# ...log in to the portal / do what you need, then go back to strict NextDNS:
-sudo resolvectl revert $IF
+dns-mode dhcp        # the network's own DNS, unencrypted (portals, DoT blocked)
+dns-mode cloudflare  # or: a public resolver over TLS, if only NextDNS is the problem
+# ...log in to the portal / do what you need, then:
+dns-mode nextdns     # back to strict NextDNS (a reboot also does this)
 ```
-
-Reconnecting the link also reverts these settings.
 
 ## 5. Isolate
 

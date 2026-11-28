@@ -160,6 +160,8 @@
 
       apps.${system} = userConfigs.apps;
 
+      packages.${system}.dns-mode = pkgs.callPackage ./pkgs/dns-mode.nix { };
+
       devShells.${system}.default = pkgs.mkShell
       {
         name = "dotfiles-devshell";
@@ -169,6 +171,7 @@
           fzf
           age
           sops
+          self.packages.${system}.dns-mode
         ];
       };
     };

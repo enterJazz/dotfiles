@@ -17,32 +17,80 @@ resolvectl status                  # Global: the NextDNS servers, +DNSOverTLS
 curl -s https://test.nextdns.io    # "status": "ok", "deviceName": "frieda"
 ```
 
-## Captive portals (hotel / train / café Wi-Fi)
+## Switching resolvers temporarily: `dns-mode`
 
-Login pages work by redirecting DNS. Strict DoT blocks that, so the portal
-page never shows up and nothing resolves.
-
-Temporarily allow plain DNS on the Wi-Fi link:
+`dns-mode` (`pkgs/dns-mode.nix`, flake package `dns-mode`) swaps the
+system-wide resolver without touching the NixOS config. It is not installed
+system-wide; get it from this repo:
 
 ```sh
-sudo resolvectl dnsovertls wlp0s20f3 opportunistic
-sudo resolvectl domain wlp0s20f3 '~.'     # also use the portal's DNS server
+cd ~/dotfiles            # direnv loads the devshell, or: nix develop
+nix shell .#dns-mode -c dns-mode dhcp   # without entering the devshell
+```
+
+(`nix run .#dns-mode` needs `--impure`, because the flake's apps read `$USER`.)
+
+All of these work offline (tested with `--offline`), e.g. at a captive
+portal, as long as the package was built before. Do not rely on
+`nix run github:...` there: it needs the network you do not have yet.
+
+```sh
+dns-mode dhcp         # the current network's own DNS, unencrypted
+dns-mode cloudflare   # Cloudflare over TLS (1.1.1.1, 1.0.0.1)
+dns-mode quad9        # Quad9 over TLS (9.9.9.9, 149.112.112.112)
+dns-mode google       # Google over TLS (8.8.8.8, 8.8.4.4)
+dns-mode nextdns      # back to normal
+dns-mode status       # active mode, servers, domains, DoT, test lookup (no sudo)
+dns-mode --help
+```
+
+A reboot always returns to NextDNS, so forgetting to switch back is harmless.
+
+How it works: each mode writes one drop-in,
+`/run/systemd/resolved.conf.d/99-dns-mode.conf`, that systemd-resolved reads
+after the NixOS-generated `/etc/systemd/resolved.conf`. It clears the NextDNS
+servers (`DNS=`), drops the catch-all `Domains=~.`, sets the new servers (none
+for `dhcp`) and `DNSOverTLS`. `dns-mode nextdns` deletes the file. Then it
+reloads resolved (a reload, not a restart, so NetworkManager's and the VPN's
+per-link settings survive), flushes the cache and resets what resolved
+remembers about server capabilities. `/run` is in memory, hence the
+reboot-proofing. The VPN's office domains keep working in every mode.
+
+If `dns-mode` reports "NextDNS is still listed as a global server", the
+override did not apply; check `cat /run/systemd/resolved.conf.d/99-dns-mode.conf`
+and `journalctl -u systemd-resolved -b`.
+
+## Captive portals (hotel / train / café Wi-Fi)
+
+Login pages work by redirecting DNS. Strict DoT to NextDNS bypasses that, so
+the portal page never shows up and nothing resolves.
+
+```sh
+dns-mode dhcp
 ```
 
 Open any plain-http page (e.g. http://neverssl.com) to get the login page and
-log in. Then go back to strict NextDNS:
+log in. Then go back:
 
 ```sh
-sudo resolvectl revert wlp0s20f3
+dns-mode nextdns
 ```
-
-Reconnecting to the network (or rebooting) also reverts these settings.
-
-The interface name is `wlp0s20f3` on frieda; check with `ip -br link` or
-`nmcli device`.
 
 If the portal still does not appear, check whether it is DNS at all:
 `resolvectl query example.com` failing while `ping 1.1.1.1` works means DNS.
+For the full checklist see `network.md`.
+
+When to use which mode:
+
+- `dhcp`: captive portals, or networks that only allow their own DNS server.
+- `cloudflare` / `quad9` / `google`: NextDNS itself is the problem (outage,
+  a profile setting blocking something you need), but the network is fine.
+  These still need TCP port 853; if a network blocks DoT, only `dhcp` works.
+
+Earlier this doc suggested per-link `resolvectl dnsovertls/domain` changes
+instead. That did not work in practice; likely causes are NetworkManager
+re-pushing its own per-link settings, stale cache entries, and the NextDNS
+global scope staying in play.
 
 ## VPN (wg-scontain)
 
